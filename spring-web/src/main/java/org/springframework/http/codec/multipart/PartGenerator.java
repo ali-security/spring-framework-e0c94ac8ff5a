@@ -227,6 +227,7 @@ final class PartGenerator extends BaseSubscriber<MultipartParser.Token> {
 
 	void requestToken() {
 		if (upstream() != null &&
+				this.state.get().canRequest() &&
 				!this.sink.isCancelled() &&
 				this.sink.requestedFromDownstream() > 0 &&
 				this.requestOutstanding.compareAndSet(false, true)) {
@@ -289,6 +290,13 @@ final class PartGenerator extends BaseSubscriber<MultipartParser.Token> {
 		 * Invoked when an error has been received.
 		 */
 		default void error(Throwable throwable) {
+		}
+
+		/**
+		 * Whether the state is ready to request more token from upstream.
+		 */
+		default boolean canRequest() {
+			return true;
 		}
 
 		/**
@@ -611,6 +619,11 @@ final class PartGenerator extends BaseSubscriber<MultipartParser.Token> {
 				MultipartUtils.closeChannel(newState.channel);
 				this.content.forEach(DataBufferUtils::release);
 			}
+		}
+
+		@Override
+		public boolean canRequest() {
+			return false;
 		}
 
 		@Override
