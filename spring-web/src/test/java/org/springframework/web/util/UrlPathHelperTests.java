@@ -16,6 +16,8 @@
 
 package org.springframework.web.util;
 
+import java.util.Locale;
+
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
@@ -137,6 +139,21 @@ class UrlPathHelperTests {
 		testKeepSemicolonContent("/test;jsessionid=1234/anotherTest", "/test/anotherTest");
 		testKeepSemicolonContent("/test;jsessionid=;a=b", "/test;a=b");
 		testKeepSemicolonContent("/somethingLongerThan12;jsessionid=1234", "/somethingLongerThan12");
+	}
+
+	@Test  // CVE-2024-38820
+	void getRequestKeepSemicolonContentRemovesJsessionidWithTurkishDefaultLocale() {
+		helper.setRemoveSemicolonContent(false);
+
+		Locale defaultLocale = Locale.getDefault();
+		Locale.setDefault(new Locale("tr", "TR"));
+		try {
+			testKeepSemicolonContent("/test;JSESSIONID=1234", "/test");
+			testKeepSemicolonContent("/test;a=b;JSESSIONID=1234;c=d", "/test;a=b;c=d");
+		}
+		finally {
+			Locale.setDefault(defaultLocale);
+		}
 	}
 
 	private void testKeepSemicolonContent(String requestUri, String expectedPath) {
